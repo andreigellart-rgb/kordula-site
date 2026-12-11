@@ -231,5 +231,22 @@
   w.querySelector('.wa-x').addEventListener('click',()=>{w.classList.remove('on');setTimeout(()=>{w.hidden=true;document.body.classList.remove('wa-pad')},250);try{sessionStorage.setItem('wa-closed','1')}catch(e){}});
 })();
 </script>
+<script>
+/* Click tracking: Google Analytics events + Telegram notification (via relay) */
+(()=>{const RELAY='https://script.google.com/macros/s/AKfycbym2Vo7DUJu-405WfGHFztF8Gb9ar4oEtdJ6EljZbga1QWHNqq7bGn4xu97RvGPbHx8Ag/exec';
+  const send=(ev,target,where)=>{
+    try{if(window.gtag)gtag('event',ev==='whatsapp'?'whatsapp_click':'email_click',{link_target:target,link_location:where})}catch(e){}
+    if(!RELAY)return;
+    const q=new URLSearchParams(location.search),utm=['utm_source','utm_medium','utm_campaign'].map(k=>q.get(k)?k.slice(4)+'='+q.get(k):'').filter(Boolean).join(' ');
+    let ref='';try{ref=document.referrer?new URL(document.referrer).hostname:''}catch(e){}
+    const d=JSON.stringify({event:ev,target,ref,utm,lang:navigator.language||'',tz:(Intl.DateTimeFormat().resolvedOptions().timeZone)||'',device:matchMedia('(max-width:700px)').matches?'mobile':'desktop'});
+    try{if(!(navigator.sendBeacon&&navigator.sendBeacon(RELAY,new Blob([d],{type:'text/plain'}))))fetch(RELAY,{method:'POST',body:d,mode:'no-cors',keepalive:true})}catch(e){}
+  };
+  document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[href]');if(!a)return;const h=a.getAttribute('href');
+    if(h.startsWith('https://wa.me/'))send('whatsapp','+37067766153',a.closest('.wa')?'chat_bar':'page');
+    else if(h.startsWith('mailto:'))send('email',h.slice(7).split('?')[0],a.closest('footer')?'footer':'card');
+  },true);
+})();
+</script>
 </body>
 </html>
